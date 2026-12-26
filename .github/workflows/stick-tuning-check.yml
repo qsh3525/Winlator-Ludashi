@@ -43,10 +43,20 @@ jobs:
         run: bash .github/scripts/prepare-gradle.sh
 
       - name: Compile debug sources and run stick tuning unit tests
-        run: >-
-          bash gradlew :app:testDebugUnitTest
-          --tests "com.winlator.cmod.inputcontrols.StickTuningTest"
-          --no-daemon --max-workers=2
-          -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
-          -Pkotlin.compiler.execution.strategy=in-process
-          --no-configuration-cache --stacktrace
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            echo "Gradle attempt $attempt"
+            if bash gradlew :app:testDebugUnitTest \
+                --tests "com.winlator.cmod.inputcontrols.StickTuningTest" \
+                --no-daemon --max-workers=2 \
+                -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+                -Dorg.gradle.internal.repository.max.retries=8 \
+                -Dorg.gradle.internal.repository.initial.backoff=2000 \
+                -Pkotlin.compiler.execution.strategy=in-process \
+                --no-configuration-cache --stacktrace; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep 20
+          done
