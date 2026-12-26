@@ -357,6 +357,7 @@ public class InputControlsManager {
             String profileName = null;
             float cursorSpeed = Float.NaN;
             int themeColor = 0;
+            StickTuning stickTuning = new StickTuning();
             int fieldsRead = 0;
 
             reader.beginObject();
@@ -379,6 +380,10 @@ public class InputControlsManager {
                     themeColor = reader.nextInt();
                     fieldsRead++;
                 }
+                else if (name.equals("stickTuning")) {
+                    stickTuning = StickTuning.read(reader);
+                    fieldsRead++;
+                }
                 else {
                     if (fieldsRead == 4) break;
                     reader.skipValue();
@@ -389,6 +394,7 @@ public class InputControlsManager {
             profile.setName(profileName);
             profile.setCursorSpeed(cursorSpeed);
             profile.setThemeColor(themeColor);
+            profile.setStickTuning(stickTuning);
             return profile;
         }
         catch (IOException e) {

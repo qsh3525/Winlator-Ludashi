@@ -22,6 +22,7 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
     public final int id;
     private String name;
     private float cursorSpeed = 1.0f;
+    private StickTuning stickTuning = new StickTuning();
     private int themeColor = 0;
     private final ArrayList<ControlElement> elements = new ArrayList<>();
     private final ArrayList<ExternalController> controllers = new ArrayList<>();
@@ -51,6 +52,14 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
 
     public void setCursorSpeed(float cursorSpeed) {
         this.cursorSpeed = cursorSpeed;
+    }
+
+    public StickTuning getStickTuning() {
+        return stickTuning;
+    }
+
+    public void setStickTuning(StickTuning tuning) {
+        this.stickTuning = tuning != null ? tuning : new StickTuning();
     }
 
     public int getThemeColor() {
@@ -117,6 +126,7 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
             data.put("id", id);
             data.put("name", name);
             data.put("cursorSpeed", Float.valueOf(cursorSpeed));
+            if (!stickTuning.isDefault()) data.put("stickTuning", stickTuning.toJSONObject());
             if (themeColor != 0) data.put("themeColor", themeColor);
 
             JSONArray elementsJSONArray = new JSONArray();

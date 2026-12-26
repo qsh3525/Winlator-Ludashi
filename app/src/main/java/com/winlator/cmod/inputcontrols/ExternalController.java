@@ -169,11 +169,40 @@ public class ExternalController {
         return obj instanceof ExternalController ? ((ExternalController)obj).id.equals(this.id) : super.equals(obj);
     }
 
+    // Stick tuning of the active controls profile (null or default = built-in behavior).
+    private static volatile StickTuning stickTuning = null;
+
+    public static void setStickTuning(StickTuning tuning) {
+        stickTuning = tuning;
+    }
+
+    /** Dead zone that bindings / mouse sticks still apply on top of the controller state. */
+    public static float getBindingDeadZone() {
+        StickTuning t = stickTuning;
+        return (t == null || t.isDefault()) ? ControlElement.STICK_DEAD_ZONE : StickTuning.ACTIVE_THRESHOLD;
+    }
+
     private void processJoystickInput(MotionEvent event, int historyPos) {
-        state.thumbLX = getCenteredAxis(event, MotionEvent.AXIS_X, historyPos);
-        state.thumbLY = getCenteredAxis(event, MotionEvent.AXIS_Y, historyPos);
-        state.thumbRX = getCenteredAxis(event, MotionEvent.AXIS_Z, historyPos);
-        state.thumbRY = getCenteredAxis(event, MotionEvent.AXIS_RZ, historyPos);
+        StickTuning tuning = stickTuning;
+        if (tuning != null && !tuning.isDefault()) {
+            float lx = getRawAxis(event, MotionEvent.AXIS_X, historyPos);
+            float ly = getRawAxis(event, MotionEvent.AXIS_Y, historyPos);
+            float rx = getRawAxis(event, MotionEvent.AXIS_Z, historyPos);
+            float ry = getRawAxis(event, MotionEvent.AXIS_RZ, historyPos);
+            float[] tuned = new float[2];
+            tuning.applyLeft(lx, ly, tuned);
+            state.thumbLX = tuned[0];
+            state.thumbLY = tuned[1];
+            tuning.applyRight(rx, ry, tuned);
+            state.thumbRX = tuned[0];
+            state.thumbRY = tuned[1];
+        }
+        else {
+            state.thumbLX = getCenteredAxis(event, MotionEvent.AXIS_X, historyPos);
+            state.thumbLY = getCenteredAxis(event, MotionEvent.AXIS_Y, historyPos);
+            state.thumbRX = getCenteredAxis(event, MotionEvent.AXIS_Z, historyPos);
+            state.thumbRY = getCenteredAxis(event, MotionEvent.AXIS_RZ, historyPos);
+        }
 
         if (historyPos == -1) {
             float axisX = getCenteredAxis(event, MotionEvent.AXIS_HAT_X, historyPos);
@@ -184,6 +213,16 @@ public class ExternalController {
             state.dpad[2] = axisY == 1.0f && Math.abs(state.thumbLY) < ControlElement.STICK_DEAD_ZONE;
             state.dpad[3] = axisX == -1.0f && Math.abs(state.thumbLX) < ControlElement.STICK_DEAD_ZONE;
         }
+    }
+
+    /** Stick axis value with only the device flat zone removed, so tuning can shape the full range. */
+    private static float getRawAxis(MotionEvent event, int axis, int historyPos) {
+        InputDevice device = event.getDevice();
+        if (device == null) return 0.0f;
+        InputDevice.MotionRange range = device.getMotionRange(axis, event.getSource());
+        if (range == null) return 0.0f;
+        float value = historyPos < 0 ? event.getAxisValue(axis) : event.getHistoricalAxisValue(axis, historyPos);
+        return Math.abs(value) <= range.getFlat() ? 0.0f : value;
     }
 
 

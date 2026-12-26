@@ -400,6 +400,7 @@ public class InputControlsView extends View {
             deselectAllElements();
         }
         else this.profile = null;
+        ExternalController.setStickTuning(this.profile != null ? this.profile.getStickTuning() : null);
     }
 
     public boolean isShowTouchscreenControls() {
@@ -521,7 +522,7 @@ public class InputControlsView extends View {
 
         for (int i = 0; i < JOYSTICK_AXES.length; i++) {
             float value = joystickValues[i];
-            if (Math.abs(value) > ControlElement.STICK_DEAD_ZONE) {
+            if (Math.abs(value) > ExternalController.getBindingDeadZone()) {
                 byte sign = Mathf.sign(value);
                 int keyCode = ExternalControllerBinding.getKeyCodeForAxis(JOYSTICK_AXES[i], sign);
                 ExternalControllerBinding controllerBinding = controller.getControllerBinding(keyCode);

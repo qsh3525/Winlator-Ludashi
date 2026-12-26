@@ -4,6 +4,9 @@ import com.winlator.cmod.ui.uiStr
 import android.content.Context
 import android.view.View
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.outlined.Gamepad
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +74,13 @@ import com.winlator.cmod.MainActivity
 import com.winlator.cmod.R
 import com.winlator.cmod.ui.LandscapeMainNavigation
 import com.winlator.cmod.ui.theme.WinZTheme
+import com.winlator.cmod.ui.theme.WinZShapes
+import com.winlator.cmod.ui.theme.ThemedDialog
+import com.winlator.cmod.ui.theme.ThemedDialogTitle
+import com.winlator.cmod.ui.theme.accentSliderColors
+import com.winlator.cmod.ui.theme.controlAccentColor
+import com.winlator.cmod.ui.theme.hairlineColor
+import com.winlator.cmod.inputcontrols.StickTuning
 import kotlin.math.roundToInt
 
 @Immutable
@@ -103,6 +114,8 @@ interface InputControlsCallbacks {
     fun onImportProfile()
     fun onExportProfile()
     fun onOpenEditor()
+    fun getStickTuning(): StickTuning
+    fun onStickTuningChanged(tuning: StickTuning)
     fun onOpenController(index: Int)
     fun onToggleControllerBlocked(index: Int)
     fun onRemoveController(index: Int)
@@ -199,6 +212,7 @@ private fun InputControlsScreen(model: InputControlsModel, callbacks: InputContr
                     item { OpacityCard(model.opacityPercent, callbacks::onOpacityChanged) }
                     item { TransferActions(callbacks) }
                     item { EditorButton(callbacks) }
+                    item { StickSettingsButton(model, callbacks) }
                 }
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -237,6 +251,7 @@ private fun PortraitContent(model: InputControlsModel, selectedName: String, cal
         item { OpacityCard(model.opacityPercent, callbacks::onOpacityChanged) }
         item { TransferActions(callbacks) }
         item { EditorButton(callbacks) }
+        item { StickSettingsButton(model, callbacks) }
         item {
             Text(
                 uiStr(R.string.ui_external_controllers),
@@ -439,5 +454,136 @@ private fun ControllerCard(controller: InputControllerItem, callbacks: InputCont
             }
             Spacer(Modifier.width(8.dp))
         }
+    }
+}
+
+// ---------- Analog stick settings (per profile) ----------
+
+@Composable
+private fun StickSettingsButton(model: InputControlsModel, callbacks: InputControlsCallbacks) {
+    var open by remember { mutableStateOf(false) }
+    val enabled = model.selectedProfileId > 0
+    OutlinedButton(
+        onClick = { open = true },
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().height(52.dp),
+        shape = WinZShapes.Medium,
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        border = BorderStroke(1.dp, hairlineColor())
+    ) {
+        Icon(Icons.Outlined.Gamepad, null)
+        Spacer(Modifier.width(10.dp))
+        Text(uiStr(R.string.configure_analog_sticks))
+    }
+    if (open) {
+        StickSettingsDialog(
+            initial = callbacks.getStickTuning(),
+            onDismiss = { open = false },
+            onSave = { callbacks.onStickTuningChanged(it); open = false }
+        )
+    }
+}
+
+@Composable
+private fun StickSettingsDialog(initial: StickTuning, onDismiss: () -> Unit, onSave: (StickTuning) -> Unit) {
+    var leftDz by remember { mutableFloatStateOf(initial.leftDeadzone * 100f) }
+    var leftSens by remember { mutableFloatStateOf(initial.leftSensitivity * 100f) }
+    var leftSquare by remember { mutableStateOf(initial.leftSquareDeadzone) }
+    var leftInvX by remember { mutableStateOf(initial.invertLeftX) }
+    var leftInvY by remember { mutableStateOf(initial.invertLeftY) }
+    var rightDz by remember { mutableFloatStateOf(initial.rightDeadzone * 100f) }
+    var rightSens by remember { mutableFloatStateOf(initial.rightSensitivity * 100f) }
+    var rightInvX by remember { mutableStateOf(initial.invertRightX) }
+    var rightInvY by remember { mutableStateOf(initial.invertRightY) }
+
+    ThemedDialog(onDismissRequest = onDismiss) {
+        ThemedDialogTitle(uiStr(R.string.analog_stick_settings))
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            StickSectionTitle(uiStr(R.string.left_analog_stick_settings), Modifier.padding(top = 4.dp, bottom = 2.dp))
+            StickSliderRow(uiStr(R.string.deadzone, leftDz.roundToInt()), leftDz, 0f, 90f) { leftDz = it }
+            StickSliderRow(uiStr(R.string.sensitivity, leftSens.roundToInt()), leftSens, 0f, 100f) { leftSens = it }
+            StickCheckRow(uiStr(R.string.use_square_deadzone), leftSquare) { leftSquare = it }
+            StickCheckRow(uiStr(R.string.invert_x_axis_left), leftInvX) { leftInvX = it }
+            StickCheckRow(uiStr(R.string.invert_y_axis_left), leftInvY) { leftInvY = it }
+
+            StickSectionTitle(uiStr(R.string.right_analog_stick_settings), Modifier.padding(top = 12.dp, bottom = 2.dp))
+            StickSliderRow(uiStr(R.string.deadzone, rightDz.roundToInt()), rightDz, 0f, 90f) { rightDz = it }
+            StickSliderRow(uiStr(R.string.sensitivity, rightSens.roundToInt()), rightSens, 0f, 100f) { rightSens = it }
+            StickCheckRow(uiStr(R.string.invert_x_axis_right), rightInvX) { rightInvX = it }
+            StickCheckRow(uiStr(R.string.invert_y_axis_right), rightInvY) { rightInvY = it }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f).height(44.dp),
+                shape = WinZShapes.Medium,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                border = BorderStroke(1.dp, hairlineColor())
+            ) { Text(uiStr(R.string.cancel)) }
+            Button(
+                onClick = {
+                    val t = StickTuning()
+                    t.leftDeadzone = leftDz.roundToInt() / 100f
+                    t.leftSensitivity = leftSens.roundToInt() / 100f
+                    t.leftSquareDeadzone = leftSquare
+                    t.invertLeftX = leftInvX
+                    t.invertLeftY = leftInvY
+                    t.rightDeadzone = rightDz.roundToInt() / 100f
+                    t.rightSensitivity = rightSens.roundToInt() / 100f
+                    t.invertRightX = rightInvX
+                    t.invertRightY = rightInvY
+                    onSave(t)
+                },
+                modifier = Modifier.weight(1f).height(44.dp),
+                shape = WinZShapes.Medium,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = controlAccentColor(),
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) { Text(uiStr(R.string.save)) }
+        }
+    }
+}
+
+@Composable
+private fun StickSectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier = modifier,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun StickSliderRow(label: String, value: Float, min: Float, max: Float, onChange: (Float) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+    }
+    Slider(
+        value = value,
+        onValueChange = onChange,
+        valueRange = min..max,
+        modifier = Modifier.fillMaxWidth(),
+        colors = accentSliderColors()
+    )
+}
+
+@Composable
+private fun StickCheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onChange(!checked) },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(checked = checked, onCheckedChange = onChange)
+        Text(label, style = MaterialTheme.typography.bodyMedium)
     }
 }

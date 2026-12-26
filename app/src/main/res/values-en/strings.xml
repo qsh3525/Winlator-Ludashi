@@ -485,14 +485,14 @@
     <string name="enable_ntsc_effect">Enable NTSC Effect</string>
     <string name="enter_profile_name">Enter Profile Name</string>
 
-    <!-- In res/values/strings.xml -->
-    <!-- pending usage -->
+    <!-- Analog stick tuning settings -->
     <string name="configure_analog_sticks">Configure Analog Sticks</string>
     <string name="analog_stick_settings">Analog Stick Settings</string>
     <string name="left_analog_stick_settings">Left Analog Stick Settings</string>
     <string name="right_analog_stick_settings">Right Analog Stick Settings</string>
     <string name="deadzone">Deadzone: %1$d%%</string>
     <string name="sensitivity">Sensitivity: %1$d%%</string>
+    <string name="use_square_deadzone">Use Square Deadzone</string>
     <string name="invert_x_axis_left">Invert X Axis (Left Stick)</string>
     <string name="invert_y_axis_left">Invert Y Axis (Left Stick)</string>
     <string name="invert_x_axis_right">Invert X Axis (Right Stick)</string>

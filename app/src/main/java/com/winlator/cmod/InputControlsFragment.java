@@ -26,6 +26,7 @@ import com.winlator.cmod.core.HttpUtils;
 import com.winlator.cmod.inputcontrols.ControlsProfile;
 import com.winlator.cmod.inputcontrols.ExternalController;
 import com.winlator.cmod.inputcontrols.InputControlsManager;
+import com.winlator.cmod.inputcontrols.StickTuning;
 import com.winlator.cmod.ui.inputcontrols.InputControllerItem;
 import com.winlator.cmod.ui.inputcontrols.InputControlsCallbacks;
 import com.winlator.cmod.ui.inputcontrols.InputControlsComposeHost;
@@ -335,6 +336,19 @@ public class InputControlsFragment extends Fragment {
             @Override
             public void onOpenEditor() {
                 openControlsEditor();
+            }
+
+            @Override
+            public StickTuning getStickTuning() {
+                return currentProfile != null ? currentProfile.getStickTuning() : new StickTuning();
+            }
+
+            @Override
+            public void onStickTuningChanged(StickTuning tuning) {
+                if (currentProfile == null) return;
+                currentProfile.setStickTuning(tuning);
+                currentProfile.save();
+                refreshCompose();
             }
 
             @Override
